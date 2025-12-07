@@ -25,6 +25,8 @@ import GameBoard from './components/GameBoard';
 import Keyboard from './components/Keyboard';
 import LevelSelect from './components/LevelSelect';
 import Home from './components/Home';
+import HarfCorbasiGame from './components/harfCorbasi/HarfCorbasiGame';
+import HarfCorbasiLevelSelect from './components/harfCorbasi/HarfCorbasiLevelSelect';
 import { getRandomWord, WORDS } from './utils/words';
 
 const { width } = Dimensions.get('window');
@@ -68,10 +70,14 @@ const normalizeTurkish = (str) => {
 };
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('home'); // 'home', 'levelSelect' veya 'game'
+  const [currentScreen, setCurrentScreen] = useState('home'); // 'home', 'levelSelect', 'game', 'harfCorbasiLevelSelect', 'harfCorbasiGame'
   const [selectedGame, setSelectedGame] = useState(null);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [completedLevels, setCompletedLevels] = useState(new Set()); // Tamamlanan seviyeler
+
+  // Harf Çorbası state
+  const [harfCorbasiLevel, setHarfCorbasiLevel] = useState(1);
+  const [harfCorbasiCompletedLevels, setHarfCorbasiCompletedLevels] = useState(new Set());
   const [wordLength, setWordLength] = useState(5);
   const [targetWord, setTargetWord] = useState('');
   const [currentGuess, setCurrentGuess] = useState('');
@@ -309,7 +315,11 @@ export default function App() {
 
   const handleSelectGame = (gameId) => {
     setSelectedGame(gameId);
-    setCurrentScreen('levelSelect');
+    if (gameId === 'wordx') {
+      setCurrentScreen('levelSelect');
+    } else if (gameId === 'harf-corbasi') {
+      setCurrentScreen('harfCorbasiLevelSelect');
+    }
   };
 
   const handleBackToHome = () => {
@@ -331,6 +341,28 @@ export default function App() {
     });
   };
 
+  // Harf Çorbası handlers
+  const handleHarfCorbasiSelectLevel = (level) => {
+    if (harfCorbasiCompletedLevels.has(level)) {
+      return;
+    }
+    setHarfCorbasiLevel(level);
+    setCurrentScreen('harfCorbasiGame');
+  };
+
+  const handleHarfCorbasiComplete = (score, stars) => {
+    // Seviyeyi tamamlanmış olarak işaretle
+    setHarfCorbasiCompletedLevels(prev => {
+      const newSet = new Set(prev);
+      newSet.add(harfCorbasiLevel);
+      return newSet;
+    });
+
+    // Bir sonraki seviyeyi aç
+    setHarfCorbasiLevel(harfCorbasiLevel + 1);
+    setCurrentScreen('harfCorbasiLevelSelect');
+  };
+
   if (currentScreen === 'home') {
     return (
       <View style={styles.fullScreenContainer}>
@@ -350,6 +382,33 @@ export default function App() {
           currentLevel={currentLevel}
           newlyUnlockedLevel={newlyUnlockedLevel}
           completedLevels={completedLevels}
+        />
+      </View>
+    );
+  }
+
+  if (currentScreen === 'harfCorbasiLevelSelect') {
+    return (
+      <View style={styles.fullScreenContainer}>
+        <StatusBar style="light" />
+        <HarfCorbasiLevelSelect
+          onSelectLevel={handleHarfCorbasiSelectLevel}
+          onBackToHome={handleBackToHome}
+          currentLevel={harfCorbasiLevel}
+          completedLevels={harfCorbasiCompletedLevels}
+        />
+      </View>
+    );
+  }
+
+  if (currentScreen === 'harfCorbasiGame') {
+    return (
+      <View style={styles.fullScreenContainer}>
+        <StatusBar style="light" />
+        <HarfCorbasiGame
+          level={harfCorbasiLevel}
+          onComplete={handleHarfCorbasiComplete}
+          onBackToHome={handleBackToHome}
         />
       </View>
     );

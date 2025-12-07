@@ -121,8 +121,12 @@ const LevelSelect = ({ onSelectLevel, onBackToHome, currentLevel = 1, newlyUnloc
             <TouchableOpacity
               onPress={onBackToHome}
               style={styles.homeButton}
+              activeOpacity={0.8}
             >
-              <Text style={styles.homeButtonText}>🏠 Anasayfa</Text>
+              <View style={styles.homeButtonIcon}>
+                <Text style={styles.homeIcon}>←</Text>
+              </View>
+              <Text style={styles.homeButtonText}>Anasayfa</Text>
             </TouchableOpacity>
 
             <View style={styles.pageNavigation}>
@@ -297,57 +301,67 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   homeButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 25,
-    backgroundColor: 'rgba(139, 92, 246, 0.9)',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    shadowColor: '#8B5CF6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 16,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
     elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  homeButtonIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(102, 126, 234, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  homeIcon: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#667eea',
   },
   homeButtonText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
+    color: '#667eea',
+    letterSpacing: 0.3,
   },
   pageNavigation: {
     flexDirection: 'row',
     gap: 10,
   },
   pageButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: 'rgba(139, 92, 246, 0.9)',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    shadowColor: '#8B5CF6',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.6,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   pageButtonDisabled: {
     opacity: 0.4,
-    backgroundColor: 'rgba(75, 85, 99, 0.6)',
-    shadowColor: '#4B5563',
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
   },
   pageButtonText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#667eea',
   },
   levelsGrid: {
     flex: 1,
