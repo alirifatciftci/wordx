@@ -24,6 +24,7 @@ import { StatusBar } from 'expo-status-bar';
 import GameBoard from './components/GameBoard';
 import Keyboard from './components/Keyboard';
 import LevelSelect from './components/LevelSelect';
+import Home from './components/Home';
 import { getRandomWord, WORDS } from './utils/words';
 
 const { width } = Dimensions.get('window');
@@ -67,7 +68,8 @@ const normalizeTurkish = (str) => {
 };
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('levelSelect'); // 'levelSelect' veya 'game'
+  const [currentScreen, setCurrentScreen] = useState('home'); // 'home', 'levelSelect' veya 'game'
+  const [selectedGame, setSelectedGame] = useState(null);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [completedLevels, setCompletedLevels] = useState(new Set()); // Tamamlanan seviyeler
   const [wordLength, setWordLength] = useState(5);
@@ -117,7 +119,7 @@ export default function App() {
 
   const submitGuess = () => {
     const guess = turkishToUpperCase(currentGuess);
-    
+
     // Kelime uzunluğu kontrolü yeterli, herhangi bir kelime kabul edilir
     if (guess.length !== wordLength) {
       return;
@@ -138,18 +140,18 @@ export default function App() {
     // Her harf için renk hesapla ve animasyonu başlat
     const targetArray = targetWord.split('');
     const guessArray = guess.split('');
-    
+
     // Türkçe harf karşılaştırması için normalize edilmiş versiyonlar
     const targetNormalized = normalizeTurkish(targetWord);
     const guessNormalized = normalizeTurkish(guess);
     const colors = {};
-    
+
     guessArray.forEach((letter, index) => {
       let color = '#6B7280'; // Varsayılan gri
-      
+
       const letterNormalized = normalizeTurkish(letter);
       const targetLetterNormalized = normalizeTurkish(targetArray[index]);
-      
+
       // Önce yeşil kontrolü (hem harf hem yer doğru) - Türkçe normalize edilmiş
       if (letterNormalized === targetLetterNormalized) {
         color = '#10B981'; // Yeşil
@@ -157,7 +159,7 @@ export default function App() {
         // Sarı kontrolü (harf doğru ama yer yanlış) - Türkçe normalize edilmiş
         const targetNormalizedArray = targetNormalized.split('');
         const guessNormalizedArray = guessNormalized.split('');
-        
+
         if (targetNormalizedArray.includes(letterNormalized)) {
           const letterCount = targetNormalizedArray.filter(l => l === letterNormalized).length;
           const correctPositions = guessNormalizedArray
@@ -175,7 +177,7 @@ export default function App() {
           }
         }
       }
-      
+
       colors[`${rowIndex}-${index}`] = color;
     });
 
@@ -184,25 +186,25 @@ export default function App() {
     // Animasyon bitince kontrol et
     setTimeout(() => {
       setAnimatingRow(null);
-      
+
       // Oyun bitti mi kontrol et - Türkçe normalize edilmiş karşılaştırma
       if (normalizeTurkish(guess) === normalizeTurkish(targetWord)) {
         setGameWon(true);
         setGameOver(true);
-        
+
         // Bu seviyeyi tamamlananlar listesine ekle
         setCompletedLevels(prev => {
           const newSet = new Set(prev);
           newSet.add(currentLevel);
           return newSet;
         });
-        
+
         setTimeout(() => {
           // Bir sonraki seviyeyi aç
           const nextLevel = currentLevel + 1;
           setCurrentLevel(nextLevel);
           setNewlyUnlockedLevel(nextLevel);
-          
+
           // Seviye seçim ekranına dön ve animasyonlu geçiş yap
           setCurrentScreen('levelSelect');
         }, 500);
@@ -222,7 +224,7 @@ export default function App() {
     const newStates = { ...letterStates };
     const targetArray = targetWord.split('');
     const guessArray = guess.split('');
-    
+
     // Türkçe normalize edilmiş versiyonlar
     const targetNormalized = normalizeTurkish(targetWord);
     const guessNormalized = normalizeTurkish(guess);
@@ -242,7 +244,7 @@ export default function App() {
     guessArray.forEach((letter, index) => {
       const letterNormalized = normalizeTurkish(letter);
       const targetLetterNormalized = normalizeTurkish(targetArray[index]);
-      
+
       if (letterNormalized !== targetLetterNormalized && targetNormalizedArray.includes(letterNormalized)) {
         // Kaç tane bu harften var kontrol et
         const targetCount = targetNormalizedArray.filter(l => l === letterNormalized).length;
@@ -265,15 +267,15 @@ export default function App() {
 
   const getTileColor = (letter, index, guess, isCurrentGuess = false) => {
     if (!guess) return '#E5E7EB';
-    
+
     // Eğer bu şu an yazılan kelime ise beyaz döndür
     if (isCurrentGuess && guesses.length === attempts) {
       return '#FFFFFF';
     }
-    
+
     const targetArray = targetWord.split('');
     const guessArray = guess.split('');
-    
+
     // Türkçe normalize edilmiş versiyonlar
     const letterNormalized = normalizeTurkish(letter);
     const targetLetterNormalized = normalizeTurkish(targetArray[index]);
@@ -299,11 +301,21 @@ export default function App() {
         return '#F59E0B'; // Sarı - harf doğru ama yer yanlış
       }
     }
-    
+
     return '#6B7280'; // Gri - harf yanlış
   };
 
   const [newlyUnlockedLevel, setNewlyUnlockedLevel] = useState(null);
+
+  const handleSelectGame = (gameId) => {
+    setSelectedGame(gameId);
+    setCurrentScreen('levelSelect');
+  };
+
+  const handleBackToHome = () => {
+    setCurrentScreen('home');
+    setSelectedGame(null);
+  };
 
   const handleSelectLevel = (level, wordLength) => {
     // Tamamlanan seviyelere geri dönüş yok
@@ -319,12 +331,22 @@ export default function App() {
     });
   };
 
+  if (currentScreen === 'home') {
+    return (
+      <View style={styles.fullScreenContainer}>
+        <StatusBar style="light" />
+        <Home onSelectGame={handleSelectGame} />
+      </View>
+    );
+  }
+
   if (currentScreen === 'levelSelect') {
     return (
       <View style={styles.fullScreenContainer}>
         <StatusBar style="light" />
-        <LevelSelect 
+        <LevelSelect
           onSelectLevel={handleSelectLevel}
+          onBackToHome={handleBackToHome}
           currentLevel={currentLevel}
           newlyUnlockedLevel={newlyUnlockedLevel}
           completedLevels={completedLevels}
@@ -336,14 +358,14 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      
+
       <View style={styles.gameContainer}>
         <View style={styles.gameHeader}>
-          <TouchableOpacity 
-            onPress={() => setCurrentScreen('levelSelect')}
+          <TouchableOpacity
+            onPress={handleBackToHome}
             style={styles.backButton}
           >
-            <Text style={styles.backButtonText}>← Seviye Seç</Text>
+            <Text style={styles.backButtonText}>🏠 Anasayfa</Text>
           </TouchableOpacity>
           <Text style={styles.levelText}>Seviye {currentLevel}</Text>
           <Text style={styles.attemptsText}>

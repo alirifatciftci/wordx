@@ -1,13 +1,14 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const { width, height } = Dimensions.get('window');
 
-const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = null, completedLevels = new Set() }) => {
+const LevelSelect = ({ onSelectLevel, onBackToHome, currentLevel = 1, newlyUnlockedLevel = null, completedLevels = new Set() }) => {
   // Her sayfada 9 seviye (3x3 grid)
   const levelsPerPage = 9;
   const totalLevels = 50; // Toplam seviye sayısı
-  
+
   // Seviye yapılandırması
   const getLevelConfig = (level) => {
     if (level <= 20) return { wordLength: 5 };
@@ -17,7 +18,7 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
 
   const [currentPage, setCurrentPage] = useState(0);
   const totalPages = Math.ceil(totalLevels / levelsPerPage);
-  
+
   const containerAnim = useRef(new Animated.Value(0)).current;
   const unlockAnimations = useRef({}).current;
 
@@ -42,7 +43,7 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
     const startLevel = currentPage * levelsPerPage + 1;
     const endLevel = Math.min(startLevel + levelsPerPage - 1, totalLevels);
     const levels = [];
-    
+
     for (let i = startLevel; i <= endLevel; i++) {
       const config = getLevelConfig(i);
       levels.push({
@@ -50,7 +51,7 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
         wordLength: config.wordLength,
       });
     }
-    
+
     return levels;
   };
 
@@ -59,14 +60,14 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
     // Sayfa numarasına göre farklı görseller kullanılabilir
     // Şimdilik tek görsel kullanıyoruz, assets/images/ klasörüne
     // bulmaca1.jpg, bulmaca2.jpg, bulmaca3.jpg gibi dosyalar eklenebilir
-    
+
     const imageMap = {
       0: require('../assets/images/bulmaca.jpg'), // 1. sayfa
       1: require('../assets/images/bulmaca.jpg'), // 2. sayfa (şimdilik aynı)
       2: require('../assets/images/bulmaca.jpg'), // 3. sayfa (şimdilik aynı)
       // İleride: bulmaca2.jpg, bulmaca3.jpg gibi eklenebilir
     };
-    
+
     return imageMap[currentPage] || imageMap[0];
   };
 
@@ -76,13 +77,13 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
       // Yeni açılan seviyenin sayfasına git
       const targetPage = Math.floor((newlyUnlockedLevel - 1) / levelsPerPage);
       setCurrentPage(targetPage);
-      
+
       // Animasyon için
       const levelKey = `level-${newlyUnlockedLevel}`;
       if (!unlockAnimations[levelKey]) {
         unlockAnimations[levelKey] = new Animated.Value(0);
       }
-      
+
       // Kilit açılma animasyonu
       Animated.sequence([
         Animated.delay(300),
@@ -113,117 +114,137 @@ const LevelSelect = ({ onSelectLevel, currentLevel = 1, newlyUnlockedLevel = nul
           style={styles.backgroundImage}
           resizeMode="cover"
         />
-        
+
         <View style={styles.overlay}>
-        {/* Sayfa göstergesi */}
-        <View style={styles.pageIndicator}>
-          <TouchableOpacity
-            onPress={() => setCurrentPage(Math.max(0, currentPage - 1))}
-            disabled={currentPage === 0}
-            style={[styles.pageButton, currentPage === 0 && styles.pageButtonDisabled]}
-          >
-            <Text style={styles.pageButtonText}>←</Text>
-          </TouchableOpacity>
-          
-          <Text style={styles.pageText}>
-            Sayfa {currentPage + 1} / {totalPages}
-          </Text>
-          
-          <TouchableOpacity
-            onPress={() => setCurrentPage(Math.min(totalPages - 1, currentPage + 1))}
-            disabled={currentPage === totalPages - 1}
-            style={[styles.pageButton, currentPage === totalPages - 1 && styles.pageButtonDisabled]}
-          >
-            <Text style={styles.pageButtonText}>→</Text>
-          </TouchableOpacity>
-        </View>
+          {/* Üst Bar - Anasayfaya Dön ve Sayfa Butonları */}
+          <View style={styles.topBar}>
+            <TouchableOpacity
+              onPress={onBackToHome}
+              style={styles.homeButton}
+            >
+              <Text style={styles.homeButtonText}>🏠 Anasayfa</Text>
+            </TouchableOpacity>
 
-        {/* Seviye Grid */}
-        <View style={styles.levelsGrid}>
-          {currentLevels.map((item) => {
-            const isCompleted = completedLevels.has(item.level);
-            const isLocked = item.level > currentLevel; // Sadece henüz açılmamış seviyeler kilitli
-            const isNewlyUnlocked = item.level === newlyUnlockedLevel;
-            const levelKey = `level-${item.level}`;
-            
-            // Animasyon değerini oluştur veya al
-            if (!unlockAnimations[levelKey]) {
-              unlockAnimations[levelKey] = new Animated.Value(isLocked ? 0 : 1);
-            }
-            
-            const animValue = unlockAnimations[levelKey];
-            
-            const scale = animValue.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.3, 1],
-            });
-            
-            const opacity = animValue.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, 1],
-            });
-
-            return (
-              <Animated.View
-                key={item.level}
-                style={{
-                  transform: [{ scale }],
-                  opacity,
-                }}
+            <View style={styles.pageNavigation}>
+              <TouchableOpacity
+                onPress={() => setCurrentPage(Math.max(0, currentPage - 1))}
+                disabled={currentPage === 0}
+                style={[styles.pageButton, currentPage === 0 && styles.pageButtonDisabled]}
               >
-                <TouchableOpacity
-                  style={[
-                    styles.levelCircle,
-                    isLocked && styles.levelCircleLocked,
-                    isNewlyUnlocked && styles.levelCircleUnlocked,
-                    isCompleted && styles.levelCircleCompleted,
-                  ]}
-                  onPress={() => !isLocked && !isCompleted && handleLevelPress(item.level, item.wordLength)}
-                  disabled={isLocked || isCompleted}
-                  activeOpacity={0.8}
+                <Text style={styles.pageButtonText}>←</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setCurrentPage(Math.min(totalPages - 1, currentPage + 1))}
+                disabled={currentPage === totalPages - 1}
+                style={[styles.pageButton, currentPage === totalPages - 1 && styles.pageButtonDisabled]}
+              >
+                <Text style={styles.pageButtonText}>→</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Seviye Grid */}
+          <View style={styles.levelsGrid}>
+            {currentLevels.map((item) => {
+              const isCompleted = completedLevels.has(item.level);
+              const isLocked = item.level > currentLevel; // Sadece henüz açılmamış seviyeler kilitli
+              const isNewlyUnlocked = item.level === newlyUnlockedLevel;
+              const levelKey = `level-${item.level}`;
+
+              // Animasyon değerini oluştur veya al
+              if (!unlockAnimations[levelKey]) {
+                unlockAnimations[levelKey] = new Animated.Value(isLocked ? 0 : 1);
+              }
+
+              const animValue = unlockAnimations[levelKey];
+
+              const scale = animValue.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.3, 1],
+              });
+
+              const opacity = animValue.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, 1],
+              });
+
+              return (
+                <Animated.View
+                  key={item.level}
+                  style={{
+                    transform: [{ scale }],
+                    opacity,
+                  }}
                 >
-                  {/* Altın çerçeve */}
-                  <View style={[
-                    styles.goldenFrame,
-                    isLocked && styles.goldenFrameLocked,
-                    isCompleted && styles.goldenFrameCompleted,
-                  ]}>
-                    {/* Mavi baloncuk iç daire */}
+                  <TouchableOpacity
+                    style={styles.levelCircle}
+                    onPress={() => !isLocked && !isCompleted && handleLevelPress(item.level, item.wordLength)}
+                    disabled={isLocked || isCompleted}
+                    activeOpacity={0.7}
+                  >
+                    {/* Dış glow efekti */}
                     <View style={[
-                      styles.blueBubble,
-                      isLocked && styles.blueBubbleLocked,
-                      isCompleted && styles.blueBubbleCompleted,
+                      styles.glowOuter,
+                      isLocked && styles.glowOuterLocked,
+                      isCompleted && styles.glowOuterCompleted,
                     ]}>
-                      {/* Yıldız - sadece aktif seviyeler için */}
-                      {!isLocked && !isCompleted && (
-                        <View style={styles.starContainer}>
-                          <Text style={styles.starIcon}>⭐</Text>
+                      {/* Ana gradient daire */}
+                      <LinearGradient
+                        colors={
+                          isLocked
+                            ? ['#4B5563', '#374151', '#1F2937']
+                            : isCompleted
+                              ? ['#10B981', '#059669', '#047857']
+                              : ['#8B5CF6', '#7C3AED', '#6D28D9']
+                        }
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.gradientCircle}
+                      >
+                        {/* İç parlak halka */}
+                        <View style={[
+                          styles.innerRing,
+                          isLocked && styles.innerRingLocked,
+                          isCompleted && styles.innerRingCompleted,
+                        ]}>
+                          {/* İçerik alanı */}
+                          <View style={styles.contentArea}>
+                            {/* Üst dekoratif yıldızlar - sadece aktif seviyeler için */}
+                            {!isLocked && !isCompleted && (
+                              <View style={styles.starsRow}>
+                                <Text style={styles.miniStar}>✦</Text>
+                                <Text style={styles.miniStar}>✦</Text>
+                                <Text style={styles.miniStar}>✦</Text>
+                              </View>
+                            )}
+
+                            {/* Ana içerik */}
+                            <View style={styles.mainContent}>
+                              {isLocked ? (
+                                <Text style={styles.lockIcon}>🔒</Text>
+                              ) : isCompleted ? (
+                                <>
+                                  <Text style={styles.checkIcon}>✓</Text>
+                                  <Text style={styles.levelNumberSmall}>{item.level}</Text>
+                                </>
+                              ) : (
+                                <>
+                                  <Text style={styles.levelNumber}>{item.level}</Text>
+                                  <Text style={styles.levelLabel}>SEVİYE</Text>
+                                </>
+                              )}
+                            </View>
+                          </View>
                         </View>
-                      )}
-                      
-                      {/* Seviye içeriği */}
-                      {isLocked ? (
-                        <Text style={styles.lockIcon}>🔒</Text>
-                      ) : isCompleted ? (
-                        <>
-                          <Text style={styles.checkIcon}>✓</Text>
-                          <Text style={[styles.levelNumber, styles.levelNumberCompleted]}>
-                            {item.level}
-                          </Text>
-                        </>
-                      ) : (
-                        <Text style={styles.levelNumber}>
-                          {item.level}
-                        </Text>
-                      )}
+                      </LinearGradient>
                     </View>
-                  </View>
-                </TouchableOpacity>
-              </Animated.View>
-            );
-          })}
+                  </TouchableOpacity>
+                </Animated.View>
+              );
+            })}
+          </View>
         </View>
-      </View>
       </Animated.View>
       <View style={styles.backgroundFiller} />
     </View>
@@ -268,36 +289,65 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
-  pageIndicator: {
+  topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 30,
     paddingHorizontal: 20,
   },
+  homeButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 25,
+    backgroundColor: 'rgba(139, 92, 246, 0.9)',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  homeButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 3,
+  },
+  pageNavigation: {
+    flexDirection: 'row',
+    gap: 10,
+  },
   pageButton: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: 'rgba(139, 92, 246, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
+    elevation: 8,
   },
   pageButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
+    backgroundColor: 'rgba(75, 85, 99, 0.6)',
+    shadowColor: '#4B5563',
   },
   pageButtonText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1F2937',
-  },
-  pageText: {
-    fontSize: 18,
-    fontWeight: '600',
     color: '#FFFFFF',
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    textShadowRadius: 3,
   },
   levelsGrid: {
     flex: 1,
@@ -312,100 +362,87 @@ const styles = StyleSheet.create({
     height: (width - 80) / 3 - 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 20,
     position: 'relative',
   },
-  goldenFrame: {
+  glowOuter: {
     width: '100%',
     height: '100%',
     borderRadius: ((width - 80) / 3 - 10) / 2,
-    borderWidth: 5,
-    borderColor: '#F59E0B',
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'relative',
-    shadowColor: '#F59E0B',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    elevation: 10,
+    backgroundColor: 'rgba(139, 92, 246, 0.2)',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.8,
+    shadowRadius: 16,
+    elevation: 12,
   },
-  goldenFrameLocked: {
-    borderColor: '#6B7280',
-    backgroundColor: 'rgba(107, 114, 128, 0.2)',
-    shadowColor: '#6B7280',
-    shadowOpacity: 0.3,
-    opacity: 0.6,
+  glowOuterLocked: {
+    backgroundColor: 'rgba(75, 85, 99, 0.15)',
+    shadowColor: '#4B5563',
+    shadowOpacity: 0.4,
   },
-  goldenFrameCompleted: {
-    borderColor: '#9CA3AF',
-    backgroundColor: 'rgba(156, 163, 175, 0.2)',
-    shadowColor: '#9CA3AF',
-    shadowOpacity: 0.3,
-    opacity: 0.7,
+  glowOuterCompleted: {
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    shadowColor: '#10B981',
+    shadowOpacity: 0.7,
   },
-  blueBubble: {
-    width: '78%',
-    height: '78%',
-    borderRadius: ((width - 80) / 3 - 10) * 0.78 / 2,
-    backgroundColor: '#3B82F6',
+  gradientCircle: {
+    width: '92%',
+    height: '92%',
+    borderRadius: ((width - 80) / 3 - 10) * 0.92 / 2,
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'relative',
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    elevation: 8,
     borderWidth: 3,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  innerRing: {
+    width: '85%',
+    height: '85%',
+    borderRadius: ((width - 80) / 3 - 10) * 0.92 * 0.85 / 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
     borderColor: 'rgba(255, 255, 255, 0.4)',
   },
-  blueBubbleLocked: {
-    backgroundColor: '#6B7280',
+  innerRingLocked: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderColor: 'rgba(255, 255, 255, 0.2)',
-    shadowColor: '#6B7280',
-    opacity: 0.5,
   },
-  blueBubbleCompleted: {
-    backgroundColor: '#9CA3AF',
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    shadowColor: '#9CA3AF',
-    opacity: 0.6,
+  innerRingCompleted: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.5)',
   },
-  starContainer: {
-    position: 'absolute',
-    top: -12,
-    zIndex: 10,
+  contentArea: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 8,
   },
-  starIcon: {
-    fontSize: 28,
+  starsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
   },
-  levelCircleLocked: {
-    opacity: 0.7,
-  },
-  levelCircleCompleted: {
-    opacity: 0.8,
-  },
-  levelCircleUnlocked: {
-    // Yeni açılan seviye için özel stil
-    transform: [{ scale: 1.05 }],
-  },
-  checkIcon: {
-    fontSize: 28,
-    color: '#10B981',
-    fontWeight: 'bold',
-    marginBottom: 2,
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+  miniStar: {
+    fontSize: 10,
+    color: '#FCD34D',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
-  levelNumberCompleted: {
-    color: '#6B7280',
-    fontSize: 20,
+  mainContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   levelNumber: {
-    fontSize: 40,
+    fontSize: 36,
     fontWeight: '900',
     color: '#FFFFFF',
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
@@ -413,26 +450,36 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
     letterSpacing: 1,
   },
-  levelNumberLocked: {
-    color: '#9CA3AF',
+  levelLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.8)',
+    letterSpacing: 1.5,
+    marginTop: 2,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
-  levelNumberCompleted: {
+  levelNumberSmall: {
+    fontSize: 24,
+    fontWeight: '800',
     color: '#FFFFFF',
-    fontSize: 30,
-    opacity: 0.9,
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+    marginTop: 4,
   },
   lockIcon: {
-    fontSize: 42,
+    fontSize: 38,
     textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
   checkIcon: {
-    fontSize: 30,
-    color: '#10B981',
+    fontSize: 36,
+    color: '#FFFFFF',
     fontWeight: 'bold',
-    marginBottom: 4,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
