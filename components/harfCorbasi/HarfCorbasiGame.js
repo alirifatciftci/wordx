@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import LetterPool from './LetterPool';
+import LetterPoolCircle from './LetterPoolCircle';
 import WordInput from './WordInput';
 import FoundWords from './FoundWords';
 import GameControls from './GameControls';
@@ -10,15 +10,11 @@ import ProgressBar from './ProgressBar';
 import {
     getLevelConfig,
     generateLetterPool,
-    isValidWord,
-    canFormWord,
     shuffleLetters,
-    findPossibleWords,
     calculateScore,
     calculateStars,
 } from '../../utils/harfCorbasiWords';
-
-const { height } = Dimensions.get('window');
+import { validateWord } from '../../utils/turkishWordValidator';
 
 const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
     const [config, setConfig] = useState(null);
@@ -27,6 +23,7 @@ const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
     const [foundWords, setFoundWords] = useState([]);
     const [hints, setHints] = useState(3);
     const [errorMessage, setErrorMessage] = useState('');
+    const [isChecking, setIsChecking] = useState(false);
 
     useEffect(() => {
         startLevel();
@@ -40,16 +37,6 @@ const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
         setFoundWords([]);
         setHints(levelConfig.hints);
         setErrorMessage('');
-    };
-
-    const handleLetterPress = (letter) => {
-        setErrorMessage('');
-        setSelectedLetters([...selectedLetters, letter]);
-
-        // Harfi kullanılmış olarak işaretle
-        setLetterPool(letterPool.map(l =>
-            l.id === letter.id ? { ...l, isUsed: true } : l
-        ));
     };
 
     const handleRemoveLetter = (index) => {
@@ -69,41 +56,82 @@ const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
         setErrorMessage('');
     };
 
-    const handleSubmit = () => {
-        const word = selectedLetters.map(l => l.char).join('');
+    // Kelimenin havuzdaki harflerden oluşturulabilir mi kontrol et
+    const canFormWordFromPool = (word) => {
+        const poolChars = letterPool.map(l => l.char);
+        const wordChars = word.split('');
+        const poolCopy = [...poolChars];
+
+        for (const char of wordChars) {
+            const index = poolCopy.indexOf(char);
+            if (index === -1) return false;
+            poolCopy.splice(index, 1);
+        }
+        return true;
+    };
+
+    const handleWordFromCircle = async (word) => {
+        // Zaten kontrol ediyorsak bekle
+        if (isChecking) return;
 
         // Minimum uzunluk kontrolü
         if (word.length < 3) {
             setErrorMessage('Kelime en az 3 harf olmalı');
+            setTimeout(() => setErrorMessage(''), 2000);
             return;
         }
 
         // Daha önce bulunmuş mu?
         if (foundWords.includes(word)) {
             setErrorMessage('Bu kelimeyi zaten buldunuz');
-            handleClear();
+            setTimeout(() => setErrorMessage(''), 2000);
             return;
         }
 
-        // Kelime geçerli mi?
-        if (!isValidWord(word)) {
-            setErrorMessage('Bu kelime geçerli değil');
-            handleClear();
+        // Harfler havuzdan mı?
+        if (!canFormWordFromPool(word)) {
+            setErrorMessage('Sadece havuzdaki harfleri kullanabilirsin');
+            setTimeout(() => setErrorMessage(''), 2000);
             return;
         }
 
-        // Kelimeyi ekle
-        setFoundWords([...foundWords, word]);
+        // Kelime geçerli mi kontrol et (API + cache)
+        setIsChecking(true);
+        setErrorMessage('Kontrol ediliyor...');
+
+        try {
+            const isValid = await validateWord(word);
+
+            if (!isValid) {
+                setErrorMessage(`"${word}" geçerli bir kelime değil`);
+                setTimeout(() => setErrorMessage(''), 2000);
+                setIsChecking(false);
+                return;
+            }
+
+            // Kelimeyi ekle - BAŞARILI!
+            setFoundWords([...foundWords, word]);
+            setErrorMessage('');
+
+            // Seviye tamamlandı mı kontrol et
+            const newFoundWords = [...foundWords, word];
+            if (newFoundWords.length >= config.minWords) {
+                setTimeout(() => {
+                    handleLevelComplete(newFoundWords);
+                }, 500);
+            }
+        } catch (error) {
+            setErrorMessage('Bağlantı hatası, tekrar dene');
+            setTimeout(() => setErrorMessage(''), 2000);
+        }
+
+        setIsChecking(false);
+    };
+
+    const handleSubmit = () => {
+        const word = selectedLetters.map(l => l.char).join('');
+        handleWordFromCircle(word);
         handleClear();
-        setErrorMessage('');
-
-        // Seviye tamamlandı mı kontrol et
-        const newFoundWords = [...foundWords, word];
-        if (newFoundWords.length >= config.minWords) {
-            setTimeout(() => {
-                handleLevelComplete(newFoundWords);
-            }, 500);
-        }
     };
 
     const handleLevelComplete = (words) => {
@@ -142,18 +170,9 @@ const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
     const handleHint = () => {
         if (hints === 0) return;
 
-        // Henüz bulunmamış kelimeleri bul
-        const allPossible = findPossibleWords(config.targetWord);
-        const notFound = allPossible.filter(w => !foundWords.includes(w));
-
-        if (notFound.length === 0) {
-            Alert.alert('İpucu', 'Tüm kelimeleri buldunuz!');
-            return;
-        }
-
-        // Rastgele bir kelime seç ve ilk harfini göster
-        const randomWord = notFound[Math.floor(Math.random() * notFound.length)];
-        Alert.alert('İpucu 💡', `${randomWord.length} harfli bir kelime: ${randomWord[0]}...`);
+        // Havuzdaki harfleri göster
+        const poolChars = letterPool.map(l => l.char).join(', ');
+        Alert.alert('İpucu 💡', `Harfler: ${poolChars}\n\nBu harflerden 3+ harfli kombinasyonlar yap!`);
         setHints(hints - 1);
     };
 
@@ -178,10 +197,10 @@ const HarfCorbasiGame = ({ level, onComplete, onBackToHome }) => {
                 <View style={styles.placeholder} />
             </View>
 
-            <LetterPool
+            <LetterPoolCircle
                 letters={letterPool}
-                onLetterPress={handleLetterPress}
-                disabled={false}
+                onWordComplete={handleWordFromCircle}
+                disabled={isChecking}
             />
 
             <WordInput

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Harf Çorbası, oyunculara karışık harfler vererek bu harflerden anlamlı Türkçe kelimeler oluşturmalarını isteyen bir kelime oyunudur. Oyun, anagram mantığıyla çalışır ve oyuncuların kelime dağarcığını test eder.
+Harf Çorbası, oyunculara karışıını test eder.k harfler vererek bu harflerden anlamlı Türkçe kelimeler oluşturmalarını isteyen bir kelime oyunudur. Oyun, anagram mantığıyla çalışır ve oyuncuların kelime dağarcığ
 
 ## Glossary
 

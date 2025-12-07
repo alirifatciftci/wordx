@@ -1,7 +1,5 @@
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-
-const { width, height } = Dimensions.get('window');
 
 const Home = ({ onSelectGame }) => {
     const games = [
@@ -9,19 +7,17 @@ const Home = ({ onSelectGame }) => {
             id: 'wordx',
             title: 'WordX',
             description: 'Kelime tahmin oyunu',
-            subtitle: '50 seviye • Günlük bulmaca',
             icon: 'W',
             gradient: ['#667eea', '#764ba2'],
-            stats: { levels: 50, players: '10K+' },
+            color: '#667eea',
         },
         {
             id: 'harf-corbasi',
             title: 'Harf Çorbası',
             description: 'Harflerden kelime oluştur',
-            subtitle: '50 seviye • Anagram bulmaca',
             icon: 'H',
             gradient: ['#f093fb', '#f5576c'],
-            stats: { levels: 50, players: '5K+' },
+            color: '#f093fb',
         },
     ];
 
@@ -39,27 +35,18 @@ const Home = ({ onSelectGame }) => {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <View style={styles.headerTop}>
-                        <View>
-                            <Text style={styles.greeting}>Hoş Geldin</Text>
-                            <Text style={styles.appName}>Puzzle Games</Text>
-                        </View>
-                        <View style={styles.profileCircle}>
-                            <Text style={styles.profileIcon}>👤</Text>
-                        </View>
-                    </View>
+                    <Text style={styles.appName}>Puzzle Games</Text>
+                    <Text style={styles.subtitle}>Oynamak için bir oyun seç</Text>
                 </View>
 
-                {/* Featured Section */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Öne Çıkanlar</Text>
-
-                    {games.map((game) => (
+                {/* Games Grid */}
+                <View style={styles.gamesContainer}>
+                    {games.map((game, index) => (
                         <TouchableOpacity
                             key={game.id}
-                            style={styles.featuredCard}
+                            style={[styles.gameCard, index > 0 && styles.gameCardSpacing]}
                             onPress={() => onSelectGame(game.id)}
-                            activeOpacity={0.95}
+                            activeOpacity={0.9}
                         >
                             <LinearGradient
                                 colors={game.gradient}
@@ -67,52 +54,25 @@ const Home = ({ onSelectGame }) => {
                                 end={{ x: 1, y: 1 }}
                                 style={styles.cardGradient}
                             >
-                                {/* Background Pattern */}
-                                <View style={styles.patternContainer}>
-                                    <View style={[styles.patternDot, { top: 20, left: 30 }]} />
-                                    <View style={[styles.patternDot, { top: 60, right: 40 }]} />
-                                    <View style={[styles.patternDot, { bottom: 40, left: 50 }]} />
-                                    <View style={[styles.patternCircle, { top: 30, right: 30 }]} />
-                                    <View style={[styles.patternCircle, { bottom: 30, left: 40 }]} />
-                                </View>
+                                {/* Decorative circles */}
+                                <View style={[styles.decorCircle, styles.decorCircle1]} />
+                                <View style={[styles.decorCircle, styles.decorCircle2]} />
 
                                 <View style={styles.cardContent}>
-                                    {/* Left Side - Icon */}
-                                    <View style={styles.leftContent}>
-                                        <View style={styles.iconContainer}>
-                                            <Text style={styles.iconLetter}>{game.icon}</Text>
-                                        </View>
+                                    {/* Icon */}
+                                    <View style={styles.iconCircle}>
+                                        <Text style={styles.iconText}>{game.icon}</Text>
                                     </View>
 
-                                    {/* Right Side - Info */}
-                                    <View style={styles.rightContent}>
-                                        <View style={styles.badge}>
-                                            <Text style={styles.badgeText}>YENİ</Text>
-                                        </View>
-                                        <Text style={styles.cardTitle}>{game.title}</Text>
-                                        <Text style={styles.cardDescription}>{game.description}</Text>
-                                        <Text style={styles.cardSubtitle}>{game.subtitle}</Text>
+                                    {/* Info */}
+                                    <View style={styles.gameInfo}>
+                                        <Text style={styles.gameTitle}>{game.title}</Text>
+                                        <Text style={styles.gameDescription}>{game.description}</Text>
+                                    </View>
 
-                                        {/* Stats */}
-                                        <View style={styles.statsRow}>
-                                            <View style={styles.statItem}>
-                                                <Text style={styles.statValue}>{game.stats.levels}</Text>
-                                                <Text style={styles.statLabel}>Seviye</Text>
-                                            </View>
-                                            <View style={styles.statDivider} />
-                                            <View style={styles.statItem}>
-                                                <Text style={styles.statValue}>{game.stats.players}</Text>
-                                                <Text style={styles.statLabel}>Oyuncu</Text>
-                                            </View>
-                                        </View>
-
-                                        {/* Play Button */}
-                                        <View style={styles.playButtonWrapper}>
-                                            <View style={styles.playButton}>
-                                                <Text style={styles.playButtonText}>Başla</Text>
-                                                <Text style={styles.playArrow}>→</Text>
-                                            </View>
-                                        </View>
+                                    {/* Arrow */}
+                                    <View style={styles.arrowContainer}>
+                                        <Text style={styles.arrow}>→</Text>
                                     </View>
                                 </View>
                             </LinearGradient>
@@ -120,22 +80,18 @@ const Home = ({ onSelectGame }) => {
                     ))}
                 </View>
 
-                {/* Coming Soon Section */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Yakında</Text>
+                {/* Coming Soon */}
+                <View style={styles.comingSoonSection}>
+                    <Text style={styles.comingSoonTitle}>Yakında</Text>
                     <View style={styles.comingSoonGrid}>
                         {[1, 2].map((item) => (
                             <View key={item} style={styles.comingSoonCard}>
-                                <View style={styles.comingSoonIcon}>
-                                    <Text style={styles.lockIcon}>🔒</Text>
-                                </View>
-                                <Text style={styles.comingSoonText}>Çok Yakında</Text>
+                                <Text style={styles.lockIcon}>🔒</Text>
+                                <Text style={styles.comingSoonText}>Yeni Oyun</Text>
                             </View>
                         ))}
                     </View>
                 </View>
-
-                <View style={styles.bottomSpacer} />
             </ScrollView>
         </View>
     );
@@ -157,201 +113,128 @@ const styles = StyleSheet.create({
         paddingBottom: 40,
     },
     header: {
-        paddingTop: 60,
-        paddingHorizontal: 24,
-        marginBottom: 32,
-    },
-    headerTop: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
+        paddingTop: 70,
+        paddingHorizontal: 28,
+        marginBottom: 40,
         alignItems: 'center',
-    },
-    greeting: {
-        fontSize: 16,
-        color: 'rgba(255, 255, 255, 0.6)',
-        marginBottom: 4,
-        fontWeight: '500',
     },
     appName: {
-        fontSize: 32,
-        fontWeight: '800',
+        fontSize: 36,
+        fontWeight: '900',
         color: '#FFFFFF',
-        letterSpacing: 0.5,
+        letterSpacing: 1,
+        marginBottom: 8,
     },
-    profileCircle: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-    },
-    profileIcon: {
-        fontSize: 24,
-    },
-    section: {
-        paddingHorizontal: 24,
-        marginBottom: 32,
-    },
-    sectionTitle: {
-        fontSize: 22,
-        fontWeight: '700',
-        color: '#FFFFFF',
-        marginBottom: 16,
+    subtitle: {
+        fontSize: 16,
+        fontWeight: '500',
+        color: 'rgba(255, 255, 255, 0.6)',
         letterSpacing: 0.3,
     },
-    featuredCard: {
+    gamesContainer: {
+        paddingHorizontal: 28,
+    },
+    gameCard: {
         width: '100%',
-        height: 280,
+        height: 140,
         borderRadius: 24,
         overflow: 'hidden',
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 12 },
+        shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.4,
-        shadowRadius: 24,
-        elevation: 12,
+        shadowRadius: 16,
+        elevation: 10,
+    },
+    gameCardSpacing: {
+        marginTop: 20,
     },
     cardGradient: {
         flex: 1,
         position: 'relative',
     },
-    patternContainer: {
+    decorCircle: {
         position: 'absolute',
-        width: '100%',
-        height: '100%',
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: 'rgba(255, 255, 255, 0.08)',
     },
-    patternDot: {
-        position: 'absolute',
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    decorCircle1: {
+        top: -30,
+        right: -20,
     },
-    patternCircle: {
-        position: 'absolute',
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+    decorCircle2: {
+        bottom: -40,
+        left: -30,
     },
     cardContent: {
         flex: 1,
         flexDirection: 'row',
-        padding: 24,
+        alignItems: 'center',
+        paddingHorizontal: 24,
+        paddingVertical: 20,
     },
-    leftContent: {
-        width: 100,
+    iconCircle: {
+        width: 70,
+        height: 70,
+        borderRadius: 20,
+        backgroundColor: 'rgba(255, 255, 255, 0.25)',
         justifyContent: 'center',
         alignItems: 'center',
+        borderWidth: 2,
+        borderColor: 'rgba(255, 255, 255, 0.4)',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
     },
-    iconContainer: {
-        width: 80,
-        height: 80,
-        borderRadius: 20,
+    iconText: {
+        fontSize: 40,
+        fontWeight: '900',
+        color: '#FFFFFF',
+    },
+    gameInfo: {
+        flex: 1,
+        marginLeft: 20,
+    },
+    gameTitle: {
+        fontSize: 24,
+        fontWeight: '900',
+        color: '#FFFFFF',
+        marginBottom: 4,
+        letterSpacing: 0.5,
+    },
+    gameDescription: {
+        fontSize: 14,
+        fontWeight: '500',
+        color: 'rgba(255, 255, 255, 0.85)',
+        letterSpacing: 0.2,
+    },
+    arrowContainer: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         backgroundColor: 'rgba(255, 255, 255, 0.2)',
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 2,
         borderColor: 'rgba(255, 255, 255, 0.3)',
     },
-    iconLetter: {
-        fontSize: 48,
-        fontWeight: '900',
-        color: '#FFFFFF',
-    },
-    rightContent: {
-        flex: 1,
-        paddingLeft: 16,
-        justifyContent: 'space-between',
-    },
-    badge: {
-        alignSelf: 'flex-start',
-        backgroundColor: 'rgba(255, 255, 255, 0.25)',
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-        borderRadius: 12,
-        marginBottom: 8,
-    },
-    badgeText: {
-        fontSize: 11,
+    arrow: {
+        fontSize: 24,
         fontWeight: '800',
         color: '#FFFFFF',
-        letterSpacing: 1,
     },
-    cardTitle: {
-        fontSize: 28,
-        fontWeight: '900',
-        color: '#FFFFFF',
-        marginBottom: 4,
-        letterSpacing: 0.5,
+    comingSoonSection: {
+        paddingHorizontal: 28,
+        marginTop: 40,
     },
-    cardDescription: {
-        fontSize: 15,
-        color: 'rgba(255, 255, 255, 0.85)',
-        marginBottom: 4,
-        fontWeight: '500',
-    },
-    cardSubtitle: {
-        fontSize: 13,
-        color: 'rgba(255, 255, 255, 0.7)',
-        marginBottom: 16,
-        fontWeight: '500',
-    },
-    statsRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    statItem: {
-        flex: 1,
-    },
-    statValue: {
+    comingSoonTitle: {
         fontSize: 20,
-        fontWeight: '800',
+        fontWeight: '700',
         color: '#FFFFFF',
-        marginBottom: 2,
-    },
-    statLabel: {
-        fontSize: 12,
-        color: 'rgba(255, 255, 255, 0.7)',
-        fontWeight: '500',
-    },
-    statDivider: {
-        width: 1,
-        height: 30,
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        marginHorizontal: 16,
-    },
-    playButtonWrapper: {
-        alignItems: 'flex-start',
-    },
-    playButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    playButtonText: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#667eea',
-        marginRight: 8,
+        marginBottom: 16,
         letterSpacing: 0.3,
-    },
-    playArrow: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: '#667eea',
     },
     comingSoonGrid: {
         flexDirection: 'row',
@@ -359,7 +242,7 @@ const styles = StyleSheet.create({
     },
     comingSoonCard: {
         flex: 1,
-        height: 140,
+        height: 120,
         borderRadius: 20,
         backgroundColor: 'rgba(255, 255, 255, 0.05)',
         borderWidth: 2,
@@ -368,26 +251,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         borderStyle: 'dashed',
     },
-    comingSoonIcon: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
     lockIcon: {
-        fontSize: 24,
+        fontSize: 32,
+        marginBottom: 8,
     },
     comingSoonText: {
         fontSize: 13,
         fontWeight: '600',
         color: 'rgba(255, 255, 255, 0.5)',
         letterSpacing: 0.3,
-    },
-    bottomSpacer: {
-        height: 20,
     },
 });
 
